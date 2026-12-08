@@ -347,11 +347,11 @@ case "audit":
     for command in DefaultKeymap.menuCommands {
         let ref = command.menuRef!
         switch catalogue.resolve(ref) {
-        case .bound(let entry, let via):
+        case .bound(let entry, _):
             bound += 1
             // Working, but not for the right reason: the identifier failed and the written
             // path caught it. Worth seeing, because a path is the fragile key.
-            if via == .path { pathBound.append(command) }
+            if catalogue.fellBackToPath(ref) { pathBound.append(command) }
             if entry.identifier.isEmpty { actionless.append((command, entry.path)) }
         case .ambiguous: ambiguous.append(command)
         case .unbound: unbound.append(command)
