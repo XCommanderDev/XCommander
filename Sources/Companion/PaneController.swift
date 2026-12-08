@@ -194,7 +194,7 @@ final class PaneController {
     private func open(_ url: URL, inPaneAt index: Int) async {
         guard focusPane(at: index) else { return }
         try? await Task.sleep(for: Self.focusSettle)
-        XcodeOpen.file(at: url.path)
+        await XcodeOpen.file(at: url.path, in: context)
         try? await Task.sleep(for: Self.openSettle)
     }
 

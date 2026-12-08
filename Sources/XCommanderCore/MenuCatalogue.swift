@@ -88,8 +88,9 @@ public struct MenuRef: Hashable, Sendable, Codable {
         self.path = path
     }
 
-    /// For the handful of items with no identifier. Resolution falls back to the path, and
-    /// an audit can list these separately as the fragile ones.
+    /// For the handful of items with no identifier, or one that flips with their state like
+    /// the eight `Editor >` toggles. Resolution goes by the path, and an audit can list these
+    /// separately as the fragile ones.
     public static func pathOnly(_ path: [String]) -> MenuRef {
         MenuRef("", path: path)
     }
@@ -442,6 +443,12 @@ public struct MenuCatalogue: Sendable {
     public func route(of ref: MenuRef) -> ResolutionRoute? {
         if case .bound(_, let via) = resolve(ref) { return via }
         return nil
+    }
+
+    /// Whether a ref works only because its identifier failed and its path caught it. A
+    /// path-only ref is meant to resolve by path, so it never counts.
+    public func fellBackToPath(_ ref: MenuRef) -> Bool {
+        !ref.isPathOnly && route(of: ref) == .path
     }
 
     /// Every item under a menu path, for the pickers that present a whole submenu.

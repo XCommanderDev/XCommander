@@ -14,11 +14,32 @@ import os
 ///
 /// `xed` is the developer tools' own "open in Xcode" command. It ignores the default handler,
 /// takes an optional line, and brings Xcode forward.
+///
+/// Except for a package manifest: `xed Package.swift` opens the *package*, as a workspace of
+/// its own, and Xcode refuses when that package is already part of the open project. A
+/// manifest goes through Open Quickly instead, which opens it in the editor, and never falls
+/// back to `xed`.
 enum XcodeOpen {
     private static let log = Logger(subsystem: "dev.xcommander.XCommander", category: "open")
     private static let xed = "/usr/bin/xed"
 
-    static func file(at path: String, line: Int? = nil) {
+    @MainActor
+    static func file(at path: String, line: Int? = nil, in context: XcodeContext) async {
+        switch XcodeOpenRoute(path: path) {
+        case .xed:
+            run(path, line: line)
+        case .openQuickly:
+            let query = XcodeOpenRoute.openQuicklyQuery(path: path, line: line)
+            if await context.openQuickly(query) {
+                log.debug("opened \(path, privacy: .public) through Open Quickly")
+            } else {
+                log.error("could not open \(path, privacy: .public) through Open Quickly")
+                NSSound.beep()
+            }
+        }
+    }
+
+    private static func run(_ path: String, line: Int?) {
         guard FileManager.default.isExecutableFile(atPath: xed) else {
             log.error("no xed at \(xed, privacy: .public); are the developer tools installed?")
             NSSound.beep()

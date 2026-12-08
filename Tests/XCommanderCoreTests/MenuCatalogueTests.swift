@@ -316,9 +316,9 @@ struct MenuCatalogueTests {
     }
 
     /// The eight toggles that made the exact-path fallback necessary. Their identifier is
-    /// `toggleMinimapShown:` in one reading and `Show Minimap` in another, so the path is
-    /// what actually finds them — and the audit is expected to say so.
-    @Test("the Editor toggles resolve, by path, and the catalogue admits it")
+    /// `toggleMinimapShown:` in one reading and `Show Minimap` in another, so they are named
+    /// by path alone, and resolving by path is not a fallback the audit should warn about.
+    @Test("the Editor toggles are path-only and resolve by path")
     func togglesResolveByPath() throws {
         let catalogue = MenuCatalogue(try Self.xcode27())
         let toggles = ["toggle.minimap", "toggle.wrap", "toggle.vim", "toggle.invisibles",
@@ -328,9 +328,31 @@ struct MenuCatalogueTests {
             guard let command = DefaultKeymap.menuCommands.first(where: { $0.id == id }) else {
                 Issue.record("\(id) is not in the keymap"); continue
             }
+            #expect(command.menuRef!.isPathOnly)
             #expect(catalogue.isBound(command.menuRef!))
             #expect(catalogue.route(of: command.menuRef!) == .path)
+            #expect(!catalogue.fellBackToPath(command.menuRef!))
         }
+    }
+
+    /// What `xcmdr audit` reports as "bound only by path": nothing, on the baseline.
+    @Test("no shipped binding falls back to a path")
+    func noBindingFallsBack() throws {
+        let catalogue = MenuCatalogue(try Self.xcode27())
+        let fellBack = DefaultKeymap.menuCommands
+            .filter { catalogue.fellBackToPath($0.menuRef!) }
+            .map(\.id)
+        #expect(fellBack.isEmpty)
+    }
+
+    @Test("a ref with an identifier that resolves by path fell back; a path-only one did not")
+    func fellBackToPath() {
+        let catalogue = MenuCatalogue(Self.snapshot([
+            MenuEntry(identifier: "Show Minimap", title: "Minimap", path: ["Editor", "Minimap"]),
+        ]))
+        #expect(catalogue.fellBackToPath(MenuRef("toggleMinimapShown:", path: ["Editor", "Minimap"])))
+        #expect(!catalogue.fellBackToPath(.pathOnly(["Editor", "Minimap"])))
+        #expect(!catalogue.fellBackToPath(MenuRef("Show Minimap")))
     }
 
     /// Everything else must resolve the right way. A binding quietly falling back to a path

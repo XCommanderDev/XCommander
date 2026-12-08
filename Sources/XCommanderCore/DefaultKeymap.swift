@@ -185,19 +185,19 @@ public enum DefaultKeymap {
         .menu("debug.detach", "detach", MenuRef("detach:")),
 
         // toggles
-        // **These eight carry a path as well as an action, and they are the exception that
-        // proves the rule.** Read once with the editor focused they report
-        // `toggleMinimapShown:`; read again in another state they report `Show Minimap` —
-        // the identifier flips with the toggle. So the path is written down for them, and
-        // for nothing else.
-        .menu("toggle.minimap", "minimap", MenuRef("toggleMinimapShown:", path: ["Editor", "Minimap"])),
-        .menu("toggle.wrap", "wrap lines", MenuRef("toggleWrapLines:", path: ["Editor", "Wrap Lines"])),
-        .menu("toggle.vim", "vim mode", MenuRef("toggleViMode:", path: ["Editor", "Vim Mode"])),
-        .menu("toggle.invisibles", "invisibles", MenuRef("toggleInvisibleCharactersShown:", path: ["Editor", "Invisibles"])),
-        .menu("toggle.lineNumbers", "relative line numbers", MenuRef("toggleLineNumbersStyle:", path: ["Editor", "Relative Line Numbers"])),
-        .menu("toggle.authors", "authors", MenuRef("toggleAuthorsShown:", path: ["Editor", "Authors"])),
-        .menu("toggle.coverage", "code coverage", MenuRef("toggleCodeCoverageShown:", path: ["Editor", "Code Coverage"])),
-        .menu("toggle.scopeGuides", "scope guides", MenuRef("toggleScopeGuidesShown:", path: ["Editor", "Scope Guides"])),
+        // **These eight are named by path alone, and they are the exception that proves the
+        // rule.** Read once with the editor focused they report `toggleMinimapShown:`; read
+        // again in another state they report `Show Minimap` — the identifier flips with the
+        // toggle, so it names nothing. The path is the same in both states, so the audit
+        // expects these to resolve by path and does not warn about them.
+        .menu("toggle.minimap", "minimap", MenuRef.pathOnly(["Editor", "Minimap"])),
+        .menu("toggle.wrap", "wrap lines", MenuRef.pathOnly(["Editor", "Wrap Lines"])),
+        .menu("toggle.vim", "vim mode", MenuRef.pathOnly(["Editor", "Vim Mode"])),
+        .menu("toggle.invisibles", "invisibles", MenuRef.pathOnly(["Editor", "Invisibles"])),
+        .menu("toggle.lineNumbers", "relative line numbers", MenuRef.pathOnly(["Editor", "Relative Line Numbers"])),
+        .menu("toggle.authors", "authors", MenuRef.pathOnly(["Editor", "Authors"])),
+        .menu("toggle.coverage", "code coverage", MenuRef.pathOnly(["Editor", "Code Coverage"])),
+        .menu("toggle.scopeGuides", "scope guides", MenuRef.pathOnly(["Editor", "Scope Guides"])),
         // A real toggle because `toggleNavigator:` is one action for both states: this
         // names one spelling and works in both directions. Worth having because the
         // cross-pane buffer list only exists while the tab bars do.

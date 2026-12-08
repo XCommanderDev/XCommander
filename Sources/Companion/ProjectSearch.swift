@@ -123,10 +123,4 @@ final class ProjectSearch {
             completion([])
         }
     }
-
-    /// Open a hit in Xcode at its line. `xed --line` is Xcode's own command-line tool, so
-    /// this lands in the editor the user is already in rather than opening a new window.
-    static func jump(to match: SearchMatch) {
-        XcodeOpen.file(at: match.path, line: match.line)
-    }
 }

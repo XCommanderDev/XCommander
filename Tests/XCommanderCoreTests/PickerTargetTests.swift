@@ -59,6 +59,34 @@ struct PickerTargetTests {
         #expect(PickerTarget.xedArguments(path: "/tmp/a.swift", line: 0) == ["/tmp/a.swift"])
     }
 
+    @Test("a package manifest is opened through Open Quickly, never xed")
+    func manifestRoute() {
+        #expect(XcodeOpenRoute(path: "/p/Package.swift") == .openQuickly)
+        #expect(XcodeOpenRoute(path: "/p/Packages/Feature/Package.swift") == .openQuickly)
+        #expect(XcodeOpenRoute(path: "/p/Package@swift-5.9.swift") == .openQuickly)
+    }
+
+    @Test("everything else still goes through xed")
+    func otherFilesRoute() {
+        #expect(XcodeOpenRoute(path: "/p/Sources/App/main.swift") == .xed)
+        #expect(XcodeOpenRoute(path: "/p/MyPackage.swift") == .xed) // name must match
+        #expect(XcodeOpenRoute(path: "/p/package.swift") == .xed) // SwiftPM is case-sensitive
+    }
+
+    @Test("Open Quickly gets the path, with a line only when there is a real one")
+    func openQuicklyQuery() {
+        #expect(XcodeOpenRoute.openQuicklyQuery(path: "/p/Package.swift", line: nil) == "/p/Package.swift")
+        #expect(XcodeOpenRoute.openQuicklyQuery(path: "/p/Package.swift", line: 12) == "/p/Package.swift:12")
+        #expect(XcodeOpenRoute.openQuicklyQuery(path: "/p/Package.swift", line: 0) == "/p/Package.swift")
+    }
+
+    @Test("the file name is read back out of a query, with or without a line")
+    func fileNameInQuery() {
+        #expect(XcodeOpenRoute.fileName(inOpenQuicklyQuery: "/p/Package.swift") == "Package.swift")
+        #expect(XcodeOpenRoute.fileName(inOpenQuicklyQuery: "/p/Package.swift:12") == "Package.swift")
+        #expect(XcodeOpenRoute.fileName(inOpenQuicklyQuery: "/p:q/Package@swift-5.9.swift") == "Package@swift-5.9.swift")
+    }
+
     @Test("a file id carries no line")
     func file() {
         #expect(PickerTarget.parse("file:/tmp/a/Helper.swift")

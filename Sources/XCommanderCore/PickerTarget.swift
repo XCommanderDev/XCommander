@@ -95,3 +95,35 @@ public enum ProjectPath {
         return String(path.dropFirst(prefix.count))
     }
 }
+
+/// How `XcodeOpen` opens a file. `xed` opens a package manifest as a whole package,
+/// not as a file to edit, so manifests go through Open Quickly instead.
+public enum XcodeOpenRoute: Equatable, Sendable {
+    case xed
+    case openQuickly
+
+    public init(path: String) {
+        let name = (path as NSString).lastPathComponent
+        if name == "Package.swift" || name.wholeMatch(of: /Package@swift-.+\.swift/) != nil {
+            self = .openQuickly
+        } else {
+            self = .xed
+        }
+    }
+
+    /// What to type into Open Quickly: the absolute path, so the right manifest wins over a
+    /// sub-package's, and `:line` when there is one. Same line rule as `xedArguments`.
+    public static func openQuicklyQuery(path: String, line: Int?) -> String {
+        guard let line, line > 0 else { return path }
+        return "\(path):\(line)"
+    }
+
+    /// The file a query names: `/p/Package.swift:12` → `Package.swift`.
+    public static func fileName(inOpenQuicklyQuery query: String) -> String {
+        var path = Substring(query)
+        if let colon = path.lastIndex(of: ":"), Int(path[path.index(after: colon)...]) != nil {
+            path = path[..<colon]
+        }
+        return (String(path) as NSString).lastPathComponent
+    }
+}
