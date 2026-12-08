@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   appcast:
-    runs-on: xcode-27
+    # Only writes XML, so any Mac will do. Not xcode-27: that preview image is often busy, and
+    # the 0.1.0-alpha.5 feed waited 30 minutes for one.
+    runs-on: macos-26
     steps:
       # The generator comes from main, whichever release triggered the run.
       - uses: actions/checkout@v5
