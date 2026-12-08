@@ -61,6 +61,10 @@ protocol XcodeContext {
     /// Ask this Xcode whether its window still has the shape the app relies on. Slow — a
     /// full walk of the window — so it is for explaining a failure, not for every keystroke.
     func checkWindowAssumptions() -> [XcodeAXSchema.Finding]
+    /// Open a file through Open Quickly, so it opens in the front workspace's editor. For
+    /// the files `xed` would open as something else, like a package manifest. True once the
+    /// query was typed and confirmed.
+    @discardableResult func openQuickly(_ query: String) async -> Bool
 }
 
 struct MenuItemInfo {
@@ -555,5 +559,132 @@ final class AccessibilityXcodeContext: XcodeContext {
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &v) == .success
         else { return nil }
         return v as? Bool
+    }
+
+    // MARK: - Open Quickly
+
+    /// Press File > Open Quickly…, type the query, and confirm the top result.
+    ///
+    /// The panel takes a moment to appear and to search, so the waiting happens off the
+    /// main actor, as in `pressPopupItem`. The query is typed rather than set as `AXValue`,
+    /// because typing is what the panel searches on.
+    @discardableResult
+    func openQuickly(_ query: String) async -> Bool {
+        guard let item = menuItem(for: MenuRef("openQuickly:")), item.isEnabled,
+              let pid = processIdentifier else { return false }
+        let before = focusedWindowTitle()
+        guard press(item) else { return false }
+        let done = await Task.detached { OpenQuicklyPanel.fill(query, pid: pid, after: before) }.value
+        if !done { Self.log.notice("Open Quickly did not take \(query, privacy: .public)") }
+        return done
+    }
+
+    private func focusedWindowTitle() -> String? {
+        guard let app = appElement() else { return nil }
+        var win: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &win) == .success,
+              CFGetTypeID(win!) == AXUIElementGetTypeID() else { return nil }
+        return Self.string(win as! AXUIElement, kAXTitleAttribute)
+    }
+}
+
+/// The blocking half of `openQuickly`. Not on the main actor: it waits for Xcode.
+private enum OpenQuicklyPanel {
+    /// Wait for the panel's search field, type the query into it, wait for a result that
+    /// names the file, and press Return. `before` is the title of the window that was
+    /// focused before the menu was pressed, so a text field there is never mistaken for
+    /// the panel's.
+    static func fill(_ query: String, pid: pid_t, after before: String?) -> Bool {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 1)
+
+        var field: AXUIElement?
+        var panel: AXUIElement?
+        for _ in 0..<50 {   // the panel shows in well under a second; give up after one
+            usleep(20_000)
+            guard let window = element(app, kAXFocusedWindowAttribute),
+                  MenuScanner.string(window, kAXTitleAttribute) != before,
+                  let focused = element(app, kAXFocusedUIElementAttribute),
+                  isTextField(focused) else { continue }
+            field = focused
+            panel = window
+            break
+        }
+        guard let field, let panel else { return false }
+
+        // The panel reopens with the last query in it.
+        AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, "" as CFTypeRef)
+        type(query, pid: pid)
+        guard wait(attempts: 50, until: { MenuScanner.string(field, kAXValueAttribute) == query })
+        else { return false }
+
+        // Return opens the top result, so wait until there is one that names the file.
+        // If the panel's rows can't be read, Return still goes: the query is in the field.
+        let name = XcodeOpenRoute.fileName(inOpenQuicklyQuery: query)
+        _ = wait(attempts: 75) { names(name, in: panel, depth: 0) }
+        return press(keyCode: 36, pid: pid)   // Return
+    }
+
+    private static func wait(attempts: Int, until done: () -> Bool) -> Bool {
+        for _ in 0..<attempts {
+            if done() { return true }
+            usleep(20_000)
+        }
+        return done()
+    }
+
+    private static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func isTextField(_ element: AXUIElement) -> Bool {
+        let role = MenuScanner.string(element, kAXRoleAttribute)
+        return role == kAXTextFieldRole as String || role == "AXSearchField"
+    }
+
+    /// Whether anything in the panel other than the search field shows the file name.
+    private static func names(_ name: String, in element: AXUIElement, depth: Int) -> Bool {
+        guard depth < 10 else { return false }
+        for child in MenuScanner.children(of: element) {
+            if !isTextField(child),
+               [kAXValueAttribute, kAXTitleAttribute, kAXDescriptionAttribute].contains(where: {
+                   MenuScanner.string(child, $0)?.contains(name) == true
+               }) { return true }
+            if names(name, in: child, depth: depth + 1) { return true }
+        }
+        return false
+    }
+
+    /// Type text as keystrokes sent straight to Xcode, so they never pass through our own
+    /// event tap. One keyboard event carries at most 20 UTF-16 units, so paths go in parts.
+    private static func type(_ text: String, pid: pid_t) {
+        let source = CGEventSource(stateID: .privateState)
+        let units = Array(text.utf16)
+        for start in stride(from: 0, to: units.count, by: 20) {
+            var chunk = Array(units[start..<min(start + 20, units.count)])
+            for down in [true, false] {
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
+                else { continue }
+                event.flags = []
+                event.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
+                event.postToPid(pid)
+            }
+            usleep(2_000)
+        }
+    }
+
+    private static func press(keyCode: CGKeyCode, pid: pid_t) -> Bool {
+        let source = CGEventSource(stateID: .privateState)
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
+        else { return false }
+        down.flags = []
+        up.flags = []
+        down.postToPid(pid)
+        up.postToPid(pid)
+        return true
     }
 }

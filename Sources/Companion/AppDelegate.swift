@@ -280,11 +280,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Record the choice *before* opening, so ranking improves even if the open
             // fails. This call is the one that makes frecency real rather than decorative.
             fileIndex.note(path)
-            // Every picker that opens a file goes through here, and through `xed`. The file
-            // picker used to call `NSWorkspace.open` instead, which routes to the app that
-            // owns the extension — so choosing `notes.md` opened a Markdown previewer and
-            // never reached Xcode at all.
-            XcodeOpen.file(at: path, line: line)
+            // Every picker that opens a file goes through here, and through `XcodeOpen`. The
+            // file picker used to call `NSWorkspace.open` instead, which routes to the app
+            // that owns the extension — so choosing `notes.md` opened a Markdown previewer
+            // and never reached Xcode at all.
+            Task { await XcodeOpen.file(at: path, line: line, in: context) }
         case .command(let id):
             run(id)
         }
