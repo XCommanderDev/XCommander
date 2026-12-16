@@ -3,8 +3,6 @@
 This is the map I wish I'd had when I started. It explains how XCommander is put together,
 where each piece lives, and why it's shaped the way it is. If you're new to the codebase, read
 this first, then pick a guide from [`docs/`](docs/README.md) for the area you want to work on.
-For a shorter, illustrated tour, see [How it works](https://xcommander.dev/docs/how-it-works) on
-the website.
 
 ## The one-paragraph version
 

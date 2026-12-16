@@ -5,7 +5,9 @@
 Press <kbd>⌥</kbd><kbd>↩</kbd> in Xcode and a which-key panel shows what comes next: a mnemonic tree of commands for menus, panes, navigators and buffers.
 
 > [!IMPORTANT]
-> XCommander is an early alpha. It works, I use it every day, and it still has rough edges. [Download it](https://github.com/XCommanderDev/XCommander/releases) (signed and notarized), then follow [Getting started](https://xcommander.dev/docs/getting-started). The [documentation](https://xcommander.dev/docs) has a hands-on tour and the full command reference.
+> **XCommander is parked.** It works on today's macOS, but I'm pausing it until I know how the Accessibility permission changes coming in macOS 27.3 affect it. The last release stays on the [Releases](https://github.com/XCommanderDev/XCommander/releases) page, and [docs/](docs/README.md) explains how it all works.
+>
+> I'm now working on [xcommander.el](https://github.com/XCommanderDev/xcommander.el), an Emacs package that makes Emacs, Doom Emacs included, a first-class Swift IDE.
 
 ## Why
 
@@ -84,11 +86,11 @@ From Terminal, `swift run xcdev run` builds, signs and launches the app, and `sw
 
 ## Official builds
 
-Official builds are published on this repository's [Releases](https://github.com/XCommanderDev/XCommander/releases) page and linked from [xcommander.dev](https://xcommander.dev). They're built by GitHub Actions from a tagged commit, signed with my Developer ID and notarized by Apple, and they update themselves with [Sparkle](https://sparkle-project.org). Builds from anywhere else are not the official app. For now they're early alphas: expect bugs.
+Official builds are published on this repository's [Releases](https://github.com/XCommanderDev/XCommander/releases) page. They're built by GitHub Actions from a tagged commit, signed with my Developer ID and notarized by Apple, and they update themselves with [Sparkle](https://sparkle-project.org). Builds from anywhere else are not the official app. For now they're early alphas: expect bugs.
 
 ## Follow along
 
-- Documentation: [xcommander.dev/docs](https://xcommander.dev/docs)
+- Documentation: [docs/](docs/README.md)
 - Build log: [xcommander.dev/weblog](https://xcommander.dev/weblog/) ([RSS](https://xcommander.dev/weblog.rss))
 - Mastodon: [@xcommander@mastodon.social](https://mastodon.social/@xcommander)
 
